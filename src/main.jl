@@ -1,3 +1,6 @@
+# ABOUTME: Main user-facing tigerdownload function and geography type registry
+# ABOUTME: Validates inputs, creates geography instances, and dispatches to download methods
+
 # --------------------------------------------------------------------------------------------------
 const GEOGRAPHY_TYPES = Dict(
     "state" => State,

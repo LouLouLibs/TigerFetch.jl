@@ -1,5 +1,6 @@
 
-
+# ABOUTME: Main module entry point for TigerFetch.jl
+# ABOUTME: Loads submodules and exports the tigerdownload function for Census shapefile retrieval
 
 # --------------------------------------------------------------------------------------------------
 module TigerFetch

@@ -1,3 +1,5 @@
+# ABOUTME: Tests for artifact installation and reference data integrity
+# ABOUTME: Validates bundled FIPS state/county files, their structure, and data processing functions
 
 @testset "Asset Installation Tests" begin
     @testset "Artifact Configuration" begin

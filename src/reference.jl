@@ -1,3 +1,6 @@
+# ABOUTME: State and county reference data lookup from bundled FIPS lists
+# ABOUTME: Provides standardization of state/county identifiers (name, abbreviation, FIPS code)
+
 function get_state_list()::Vector{Vector{String}}
     paths = get_reference_data()
     state_file = paths["state"]

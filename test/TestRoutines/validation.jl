@@ -153,6 +153,6 @@ const TOLERANCE_PARAMS = Dict(
     
     # County geographies (examples for typical counties)
     "areawater" => ToleranceParams(0.1, 50.0, 0, 5000, nothing),  # Varies by geography
-    "linearwater" => ToleranceParams(1.0, 100.0, 0, 10000, nothing),
-    "road" => ToleranceParams(5.0, 200.0, 100, 50000, nothing)  # Urban counties have many roads
+    "linearwater" => ToleranceParams(0.01, 100.0, 0, 10000, nothing),  # Varies widely by county
+    "road" => ToleranceParams(0.1, 200.0, 100, 50000, nothing)  # Varies widely by county
 )

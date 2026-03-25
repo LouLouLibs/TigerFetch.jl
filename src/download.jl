@@ -1,3 +1,5 @@
+# ABOUTME: Download logic for Census TIGER/Line shapefiles
+# ABOUTME: Dispatches on geography scope (national, state, county) to construct URLs and manage downloads
 
 # --------------------------------------------------------------------------------------------------
 macro conditional_log(verbose, level, message, params...)
@@ -6,6 +8,37 @@ macro conditional_log(verbose, level, message, params...)
             @info $(esc(message)) $(map(esc, params)...)
         else
             @debug $(esc(message)) $(map(esc, params)...)
+        end
+    end
+end
+# --------------------------------------------------------------------------------------------------
+
+
+# --------------------------------------------------------------------------------------------------
+const MAX_RETRIES = 3
+const RETRY_BASE_DELAY = 2  # seconds
+
+"""
+    download_with_retry(url, output_path; max_retries=MAX_RETRIES)
+
+Download a file with exponential backoff retry on transient failures.
+Returns the output path on success, rethrows on persistent failure.
+"""
+function download_with_retry(url::String, output_path::String; max_retries::Int=MAX_RETRIES)
+    for attempt in 1:max_retries
+        try
+            Downloads.download(url, output_path)
+            return output_path
+        catch e
+            e isa InterruptException && rethrow(e)
+            if attempt == max_retries
+                rethrow(e)
+            end
+            delay = RETRY_BASE_DELAY * 2^(attempt - 1)
+            @warn "Download attempt $attempt/$max_retries failed, retrying in $(delay)s" url=url
+            sleep(delay)
+            # Clean up partial download before retry
+            isfile(output_path) && rm(output_path; force=true)
         end
     end
 end
@@ -34,7 +67,7 @@ function download_shapefile(
     try
         @conditional_log verbose "Downloading $(description(geo_type))" url=url
         mkpath(output_dir)
-        Downloads.download(url, output_path)
+        download_with_retry(url, output_path)
         return output_path
     catch e
         @error "Download failed" exception=e
@@ -89,7 +122,7 @@ function download_shapefile(
 
             try
                 @conditional_log verbose "Downloading" state=state_name url=url
-                Downloads.download(url, output_path)
+                download_with_retry(url, output_path)
             catch e
                 if e isa InterruptException
                     # Re-throw interrupt to be caught by outer try block
@@ -175,7 +208,7 @@ function download_shapefile(
             try
                 @conditional_log verbose "Downloading" state=state_name county=county_name url=url
                 mkpath(output_dir)
-                Downloads.download(url, output_path)
+                download_with_retry(url, output_path)
             catch e
                 push!(failed_downloads, "$(state_name) - $(county_name)")
                 @error "Download failed" state=state_name county=county_name exception=e

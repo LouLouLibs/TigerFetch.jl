@@ -1,3 +1,6 @@
+# ABOUTME: Test runner for TigerFetch.jl package
+# ABOUTME: Executes all test suites (assets, downloads) with verbose output
+
 # --------------------------------------------------------------------------------------------------
 using TigerFetch
 using Test

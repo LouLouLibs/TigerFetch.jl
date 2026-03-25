@@ -1,4 +1,5 @@
-
+# ABOUTME: Command-line interface for TigerFetch via Comonicon.jl
+# ABOUTME: Provides the tigerfetch CLI command that wraps the tigerdownload Julia function
 
 # -------------------------------------------------------------------------------------------------
 """
