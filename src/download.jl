@@ -106,11 +106,14 @@ function download_shapefile(
     geo_type = typeof(geo)
     base_url = "https://www2.census.gov/geo/tiger/TIGER$(geo.year)/$(tiger_name(geo_type))/"
 
+    n_states = length(states_to_process)
+
     try
         # Process each state with total interrupt by user ...
-        for state_info in states_to_process
+        for (i, state_info) in enumerate(states_to_process)
             fips = state_info[2]
             state_name = state_info[3]
+            n_states > 1 && @info "[$i/$n_states] $(state_name)"
             filename = "tl_$(geo.year)_$(fips)_$(lowercase(tiger_name(T))).zip"
             url = base_url * filename
             output_path = joinpath(output_dir, filename)
@@ -176,7 +179,9 @@ function download_shapefile(
     # Track failures
     failed_downloads = String[]
 
-    for state_info in states_to_process
+    n_states = length(states_to_process)
+
+    for (si, state_info) in enumerate(states_to_process)
         state_fips = state_info[2]
         state_name = state_info[3]
 
@@ -192,9 +197,13 @@ function download_shapefile(
             counties = [county_info]
         end
 
-        for county_info in counties
+        n_counties = length(counties)
+        state_label = n_states > 1 ? "[state $si/$n_states] " : ""
+
+        for (ci, county_info) in enumerate(counties)
             county_fips = county_info[3]  # Assuming similar structure to state_info
             county_name = county_info[4]
+            n_counties > 1 && @info "$(state_label)$(state_name): [$ci/$n_counties] $(county_name)"
 
             filename = "tl_$(geo.year)_$(state_fips)$(county_fips)_$(lowercase(tiger_name(geo))).zip"
             url = "https://www2.census.gov/geo/tiger/TIGER$(geo.year)/$(tiger_name(geo))/" * filename

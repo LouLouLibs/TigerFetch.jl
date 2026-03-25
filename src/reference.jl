@@ -1,17 +1,37 @@
 # ABOUTME: State and county reference data lookup from bundled FIPS lists
 # ABOUTME: Provides standardization of state/county identifiers (name, abbreviation, FIPS code)
 
-function get_state_list()::Vector{Vector{String}}
+# Module-level cache for parsed reference data
+const _STATE_LIST_CACHE = Ref{Vector{Vector{String}}}()
+const _COUNTY_LIST_CACHE = Ref{Vector{Vector{AbstractString}}}()
+const _CACHE_INITIALIZED = Ref(false)
+
+function _ensure_cache()
+    _CACHE_INITIALIZED[] && return
     paths = get_reference_data()
+
+    # Parse state list
     state_file = paths["state"]
+    _STATE_LIST_CACHE[] = readlines(state_file) |>
+        l -> split.(l, "|") |>
+        l -> map(s -> String.(s[ [1,2,4] ]), l) |>
+        l -> l[2:end] |>
+        unique
 
-    # we do not need to load CSV so we read the file by hand
-    state_list = readlines(state_file) |>
-        l -> split.(l, "|") |> # split by vertical bar
-        l -> map(s -> String.(s[ [1,2,4] ]), l) |> # select some columns
-        l -> l[2:end] # remove the header
+    # Parse county list
+    county_file = paths["county"]
+    _COUNTY_LIST_CACHE[] = readlines(county_file) |>
+        ( l -> split.(l, "|") ) |>
+        ( l -> map(s -> String.(s[ [1,2,3,5] ]), l) ) |>
+        ( l -> l[2:end] )
 
-    return unique(state_list)
+    _CACHE_INITIALIZED[] = true
+    return
+end
+
+function get_state_list()::Vector{Vector{String}}
+    _ensure_cache()
+    return _STATE_LIST_CACHE[]
 end
 
 # Takes a string input (handles names and abbreviations)
@@ -39,20 +59,14 @@ standardize_state_input(::Nothing) = nothing
 # -------------------------------------------------------------------------------------------------
 
 function get_county_list(state=nothing)::Vector{Vector{AbstractString}}
-    paths = get_reference_data()  # Remove TigerFetch. prefix since we're inside the module
-    county_file = paths["county"]
-
-    # we do not need to load CSV so we read the file by hand
-    county_list = readlines(county_file) |>
-        ( l -> split.(l, "|") ) |> # split by vertical bar
-        ( l -> map(s -> String.(s[ [1,2,3,5] ]), l) ) |> # select some columns
-        ( l -> l[2:end] ) # remove the header
+    _ensure_cache()
+    county_list = _COUNTY_LIST_CACHE[]
 
     if isnothing(state)
         return county_list
     elseif !isnothing(tryparse(Int, state))  # then its the fips
         return unique(filter(l -> l[2] == state, county_list))
-    else   # then its the abbreviation state name 
+    else   # then its the abbreviation state name
         return unique(filter(l -> l[1] == state, county_list))
     end
 
