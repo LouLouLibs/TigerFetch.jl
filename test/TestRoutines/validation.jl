@@ -81,6 +81,70 @@ function validate_census_filename(filepath::String, expected_pattern::Regex)
 end
 
 """
+    count_dbf_records(filepath::String) -> Union{Int, Nothing}
+
+Extract the record count from the .dbf header inside a shapefile ZIP.
+The DBF header stores the record count as a UInt32 at bytes 4-7 (little-endian).
+"""
+function count_dbf_records(filepath::String)
+    try
+        # Find the .dbf filename inside the ZIP
+        zip_listing = readchomp(`unzip -l $filepath`)
+        dbf_match = match(r"(\S+\.dbf)$"m, zip_listing)
+        isnothing(dbf_match) && return nothing
+
+        dbf_name = dbf_match.captures[1]
+
+        # Extract just the .dbf to a temp dir and read its header
+        tmp = mktempdir()
+        run(pipeline(`unzip -j -o $filepath $dbf_name -d $tmp`, stdout=devnull, stderr=devnull))
+        dbf_path = joinpath(tmp, basename(dbf_name))
+
+        header = open(dbf_path) do io
+            read(io, 8)
+        end
+        rm(tmp; recursive=true, force=true)
+
+        length(header) < 8 && return nothing
+
+        # Record count is at bytes 4-7 (0-indexed), little-endian UInt32
+        n_records = reinterpret(UInt32, header[5:8])[1]
+        return Int(n_records)
+    catch e
+        @warn "Could not read DBF record count: $e"
+        return nothing
+    end
+end
+
+"""
+    validate_feature_count(filepath::String, tolerance::ToleranceParams) -> Bool
+
+Validate that the number of features (DBF records) falls within the expected range.
+Skips validation if tolerance bounds are nothing.
+"""
+function validate_feature_count(filepath::String, tolerance::ToleranceParams)
+    isnothing(tolerance.min_features) && isnothing(tolerance.max_features) && return true
+
+    n_features = count_dbf_records(filepath)
+    if isnothing(n_features)
+        @warn "Could not determine feature count, skipping validation"
+        return true
+    end
+
+    if !isnothing(tolerance.min_features) && n_features < tolerance.min_features
+        @warn "Feature count $n_features below minimum $(tolerance.min_features)"
+        return false
+    end
+    if !isnothing(tolerance.max_features) && n_features > tolerance.max_features
+        @warn "Feature count $n_features above maximum $(tolerance.max_features)"
+        return false
+    end
+
+    @info "Feature count: $n_features (expected [$(tolerance.min_features), $(tolerance.max_features)])"
+    return true
+end
+
+"""
     validate_census_file_integrity(filepath::String, file_type::String, tolerance::ToleranceParams) -> Bool
 
 Comprehensive validation of a Census shapefile using the hybrid approach.
@@ -100,7 +164,13 @@ function validate_census_file_integrity(filepath::String, file_type::String, tol
         return false
     end
     
-    # 3. Filename pattern validation
+    # 3. Feature count validation
+    if !validate_feature_count(filepath, tolerance)
+        @error "Feature count validation failed"
+        return false
+    end
+
+    # 4. Filename pattern validation
     expected_patterns = Dict(
         "state" => r"tl_\d{4}_us_state\.zip$",
         "county" => r"tl_\d{4}_us_county\.zip$",
@@ -135,12 +205,12 @@ end
 # Updated based on actual 2024 Census data observations
 const TOLERANCE_PARAMS = Dict(
     # National geographies
-    "state" => ToleranceParams(5.0, 50.0, 48, 55, nothing),  # State file was ~9.5MB
-    "county" => ToleranceParams(75.0, 150.0, 3000, 3300, nothing),  # ~3100 counties
-    "cbsa" => ToleranceParams(25.0, 60.0, 350, 420, nothing),  # ~380 CBSAs
-    "urbanarea" => ToleranceParams(60.0, 100.0, 4500, 5500, nothing),  # ~5000 urban areas
-    "zipcode" => ToleranceParams(400.0, 700.0, 30000, 35000, nothing),  # ~33k ZIP codes
-    "metrodivision" => ToleranceParams(0.5, 5.0, 25, 35, nothing),  # ~30 metro divisions
+    "state" => ToleranceParams(5.0, 50.0, 45, 65, nothing),  # 56 in 2024
+    "county" => ToleranceParams(75.0, 150.0, 2900, 3500, nothing),  # 3235 in 2024
+    "cbsa" => ToleranceParams(25.0, 60.0, 800, 1100, nothing),  # 935 in 2024
+    "urbanarea" => ToleranceParams(60.0, 100.0, 2200, 3200, nothing),  # 2644 in 2024
+    "zipcode" => ToleranceParams(400.0, 700.0, 28000, 38000, nothing),  # ~33k ZIP codes
+    "metrodivision" => ToleranceParams(0.5, 5.0, 25, 50, nothing),  # 37 in 2024
     "rails" => ToleranceParams(25.0, 150.0, nothing, nothing, nothing),  # Rails was ~32MB
     "primaryroads" => ToleranceParams(25.0, 150.0, nothing, nothing, nothing),  # Primary roads was ~43MB
     
