@@ -1,3 +1,5 @@
+# ABOUTME: Type system for Census TIGER/Line geographies (state, county, tract, etc.)
+# ABOUTME: Defines abstract hierarchy (National/State/County) and concrete types with metadata
 
 # --------------------------------------------------------------------------------------------------
 # Abstract base type

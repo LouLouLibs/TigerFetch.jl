@@ -1,3 +1,5 @@
+# ABOUTME: Artifact management for bundled reference data (state/county FIPS lists)
+# ABOUTME: Handles artifact installation, path resolution, and reference data file access
 using Pkg.Artifacts
 
 """
