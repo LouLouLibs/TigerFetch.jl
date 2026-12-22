@@ -73,9 +73,6 @@ When a request covers several files, each is logged with its position
 that fails to download and go on with the others; they return `nothing`. A
 national request throws the error.
 
-For state geographies the `output` directory must already exist; national and
-county requests create it.
-
 ## States and counties
 
 States are matched on their name, USPS abbreviation or FIPS code, ignoring
