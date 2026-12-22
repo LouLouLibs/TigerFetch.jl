@@ -75,6 +75,13 @@
             # Test specific state presence
             @test any(x -> x[1] == "AL", state_list)  # Alabama should exist
             @test any(x -> x[2] == "06", state_list)  # California FIPS should exist
+
+            # Changing the returned list leaves the cache alone
+            n = length(state_list)
+            filter!(x -> x[2] != "74", state_list)
+            @test length(TigerFetch.get_state_list()) == n
+            empty!(TigerFetch.get_county_list())
+            @test !isempty(TigerFetch.get_county_list())
         end
 
         @testset "County List Processing" begin
