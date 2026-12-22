@@ -18,7 +18,7 @@ jobs:
       fail-fast: false
       matrix:
         version:
-          - "min"
+          - "1.11"  # "min" is 1.11.0, which fails to start on current runners (executable stack)
           - "1"
         os:
           - ubuntu-latest
