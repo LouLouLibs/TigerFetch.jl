@@ -20,9 +20,8 @@ You can either use the package through the command line (and stay away from juli
 #### Command line tool
 Install the command line tool (you need a julia installation for this)
 ```bash
-mkdir -p /.local/share/julia # or some other directory 
-git clone git@github.com:louloulibs/TigerFetch.jl.git  ~/.local/share/julia
-cd ~/.local/share/julia  && julia --project deps/build.jl install
+git clone https://github.com/LouLouLibs/TigerFetch.jl.git ~/.local/share/julia/TigerFetch.jl
+cd ~/.local/share/julia/TigerFetch.jl && julia --project deps/build.jl
 ```
 
 The binary will available at `~/.julia/bin/tigerfetch` but also depends on the downloaded packages.
@@ -41,14 +40,14 @@ You can install from the my julia registry [`loulouJL`](https://github.com/LouLo
 
 If you don't want to add a new registry, you can install it directly from github:
 ```julia
-> import Pkg; Pkg.add("https://github.com/louloulibs/TigerFetch.jl#main")
+> import Pkg; Pkg.add(url="https://github.com/LouLouLibs/TigerFetch.jl", rev="main")
 ```
 
 
 Then install the cli tool with
 ```julia
 using TigerFetch; TigerFetch.comonicon_install()
-````
+```
 
 
 
@@ -68,14 +67,12 @@ You can use it
 
 #### Julia package
 
-Look at the [doc](https://louloulibs.github.io/TigerFetch.jl/dev/) or at the test suite (specifically `UnitTests/downloads.jl`).
-
-This [issue](#4) tracks which geographies have been implemented thus far. 
+Look at the [documentation](https://louloulibs.github.io/TigerFetch.jl/dev/), which lists the available geographies, or at the test suite (specifically `UnitTests/downloads.jl`).
 
 
 
 
-[![CI](https://github.com/louloulibs/TigerFetch.jl/actions/workflows/CI.yml/badge.svg)](https://github.com/louloulibs/TigerFetch.jl/actions/workflows/CI.yml)
+[![CI](https://github.com/LouLouLibs/TigerFetch.jl/actions/workflows/CI.yml/badge.svg)](https://github.com/LouLouLibs/TigerFetch.jl/actions/workflows/CI.yml)
 [![Lifecycle:Experimental](https://img.shields.io/badge/Lifecycle-Experimental-339999)](https://github.com/louloulibs/Prototypes.jl/actions/workflows/CI.yml)
 [![codecov](https://codecov.io/gh/louloulibs/TigerFetch.jl/graph/badge.svg?token=OZRTOQU9H6)](https://codecov.io/gh/louloulibs/TigerFetch.jl)
 

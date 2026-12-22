@@ -30,49 +30,50 @@ const GEOGRAPHY_TYPES = Dict(
 # --------------------------------------------------------------------------------------------------
 """
     tigerdownload(type::String, year::Int=2024;
-                 state::String="", county::String="",
-                 output::String=pwd(), force::Bool=false,
-                 verbose::Bool=false)
+                  state::String="", county::String="",
+                  output::String=pwd(), force::Bool=false,
+                  verbose::Bool=false)
 
 Download TIGER/Line shapefiles from the U.S. Census Bureau.
 
 # Arguments
-- `type::String`: Geography type. Available options: $(join(keys(GEOGRAPHY_TYPES), ", ")).
-- `year::Int=2024`: Data year. Census typically provides shapefiles from 2000 onward.
+- `type::String`: Geography type, in any case. One of $(join(sort(collect(keys(GEOGRAPHY_TYPES))), ", ")).
+- `year::Int=2024`: TIGER/Line release.
 
 # Keyword Arguments
-- `state::String=""`: State identifier (name, abbreviation, or FIPS code).
-- `county::String=""`: County identifier (name or FIPS code). Requires `state` to be specified.
-- `output::String=pwd()`: Directory where shapefiles will be saved.
-- `force::Bool=false`: If `true`, redownload files even if they already exist.
-- `verbose::Bool=false`: If `true`, display more detailed progress information.
+- `state::String=""`: State name, USPS abbreviation or two-digit FIPS code.
+- `county::String=""`: County name or three-digit FIPS code. Requires `state`.
+- `output::String=pwd()`: Directory where the ZIP archives are saved.
+- `force::Bool=false`: If `true`, download files that already exist in `output`.
+- `verbose::Bool=false`: If `true`, log each file checked or downloaded (county-level geographies only).
 
 # Returns
-- `Vector{String}`: Paths to downloaded files.
+- For national geographies, the path of the downloaded file.
+- For state- and county-level geographies, `nothing`; the files are in `output`.
 
 # Examples
 ```julia
-# Download state boundaries for the entire USA
+# State boundaries for the entire US
 tigerdownload("state")
 
-# Download county subdivisions for California
+# County subdivisions for California
 tigerdownload("cousub", state="CA")
 
-# Download census tracts for Los Angeles County, California
-tigerdownload("tract", state="California", county="Los Angeles")
+# Roads for Hennepin County, Minnesota
+tigerdownload("road", state="MN", county="Hennepin")
 
-# Download with custom output directory and force redownload
+# Custom output directory, downloading again files that exist
 tigerdownload("county", output="/path/to/data", force=true)
 ```
 
 # Notes
-- Geography types follow a hierarchy: national-level (state, county), state-level (cousub, place), 
-  and county-level (tract, areawater).
-- For national-level geographies, the `state` and `county` arguments are ignored.
+- Geography types have a scope: national (e.g. state, county), state-level (e.g. cousub, tract,
+  place) or county-level (e.g. areawater, road).
+- For national geographies, the `state` and `county` arguments are ignored.
 - For state-level geographies, the `county` argument is ignored.
 - For county-level geographies, both `state` and `county` are used when provided.
-- If no state is specified when downloading state or county-level geographies, all states will be downloaded.
-- TIGER/Line shapefiles are downloaded as ZIP archives containing multiple files (.shp, .dbf, .prj, etc.).
+- If no state is specified for a state- or county-level geography, all states are downloaded.
+- TIGER/Line shapefiles are downloaded as ZIP archives containing several files (.shp, .dbf, .prj, etc.).
 
 # See Also
 - [Census TIGER/Line Documentation](https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.html)

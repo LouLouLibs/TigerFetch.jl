@@ -1,81 +1,49 @@
-# Command line interface
+# Command line
 
-TigerFetch provides a `tigerfetch` command that downloads TIGER/Line shapefiles directly from your terminal.
+`tigerfetch` runs [`tigerdownload`](@ref) from a shell. It takes the same
+arguments, except `verbose`, and behaves the same way (see [Julia](julia.md)
+for scopes and for how states and counties are matched).
 
-## Installation
+## Install
 
-You need a working Julia installation. Then install the CLI:
+Install the package (see [Julia](julia.md#Install)), then the command:
 
-```bash
-julia -e 'using Pkg; Pkg.add("TigerFetch"); using TigerFetch; TigerFetch.comonicon_install()'
+```julia
+using TigerFetch
+TigerFetch.comonicon_install()
 ```
 
-The binary is placed at `~/.julia/bin/tigerfetch`. Make sure `~/.julia/bin` is on your `PATH`.
+This writes the script `~/.julia/bin/tigerfetch`; add `~/.julia/bin` to your
+`PATH`. The script calls the Julia executable that ran the installation: run
+the installation again if that version of Julia is removed.
 
 ## Usage
 
-```bash
-tigerfetch <type> [year] [--state STATE] [--county COUNTY] [--output DIR] [--force]
+```
+tigerfetch <type> [year] [--state STATE] [--county COUNTY]
+           [--output DIR] [--force]
 ```
 
-### Arguments
+| Argument | Default | Description |
+|:---|:---|:---|
+| `type` | required | Geography (see the [table](../index.md#Geographies)) |
+| `year` | 2024 | TIGER/Line release |
+| `--state` | all | State name, USPS abbreviation or two-digit FIPS code |
+| `--county` | all | County name or three-digit FIPS code; needs `--state` |
+| `--output` | current directory | Directory for the files |
+| `--force` | off | Download files that already exist |
 
-| Argument | Description | Default |
-|----------|-------------|---------|
-| `type` | Geography type (see table below) | required |
-| `year` | Data year | 2024 |
+`tigerfetch --help` prints the same summary.
 
-### Options
-
-| Option | Description | Default |
-|--------|-------------|---------|
-| `--state` | State name, abbreviation, or FIPS code | all states |
-| `--county` | County name or FIPS code (requires `--state`) | all counties |
-| `--output` | Output directory | current directory |
-| `--force` | Re-download existing files | false |
-
-### Geography types
-
-| Type | Scope | Description |
-|------|-------|-------------|
-| `state` | national | State boundaries |
-| `county` | national | County boundaries |
-| `cbsa` | national | Core Based Statistical Areas |
-| `urbanarea` | national | Urban Areas |
-| `zipcode` | national | ZIP Code Tabulation Areas |
-| `metrodivision` | national | Metropolitan Divisions |
-| `primaryroads` | national | Primary roads |
-| `rails` | national | Railroads |
-| `cousub` | state | County subdivisions |
-| `tract` | state | Census tracts |
-| `place` | state | Places |
-| `consolidatedcity` | state | Consolidated cities |
-| `primarysecondaryroads` | state | Primary and secondary roads |
-| `areawater` | county | Area hydrography |
-| `linearwater` | county | Linear hydrography |
-| `road` | county | Roads |
-
-### Examples
+## Examples
 
 ```bash
-# Download state boundaries
-tigerfetch state --output tmp
-
-# Download county subdivisions for Illinois
-tigerfetch cousub --state IL --output tmp
-
-# Download area water for all of Minnesota
-tigerfetch areawater --state "Minnesota" --output tmp
-
-# Download roads for a single county
-tigerfetch road --state "MN" --county "Hennepin" --output tmp
-
-# Force re-download of 2023 data
-tigerfetch county 2023 --output tmp --force
+tigerfetch state --output data                  # national file
+tigerfetch cousub --state IL --output data      # one state
+tigerfetch tract 2023 --state 27 --output data  # 2023 release
+tigerfetch areawater --state Minnesota          # every county in the state
+tigerfetch road --state MN --county Hennepin
+tigerfetch county --output data --force
 ```
 
-### Scope behavior
-
-- **National** types (`state`, `county`, etc.) download a single file covering the entire US. The `--state` and `--county` flags are ignored.
-- **State** types (`cousub`, `tract`, etc.) download one file per state. Omitting `--state` downloads all states.
-- **County** types (`areawater`, `road`, etc.) download one file per county. Omitting `--county` downloads all counties for the given state(s).
+Quote names that contain a space: `--county "Lac qui Parle"`.

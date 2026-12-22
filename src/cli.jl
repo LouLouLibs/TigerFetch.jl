@@ -5,23 +5,24 @@
 """
   tigerfetch(type, year)
 
-Download shapefiles for US geography from the Census Tiger ftp server.
-
-# Intro
-
-
+Download TIGER/Line shapefiles of US geographies from the Census Bureau.
 
 # Args
 
-- `type`: Geography type (state, county, cousub, tract)
-- `year`: Data year (default: 2024)
+- `type`: Geography type (state, county, cbsa, csa, metrodivision, urbanarea, zipcode,
+  primaryroads, rails, cousub, tract, place, consolidatedcity, primarysecondaryroads,
+  areawater, linearwater, road)
+- `year`: TIGER/Line release (default: 2024)
 
 # Options
 
 - `--state`: State identifier (name, abbreviation, or FIPS)
 - `--county`: County identifier (name or FIPS, requires --state)
 - `--output`: Output directory (default: current directory)
-- `--force`: Override existing files
+
+# Flags
+
+- `--force`: Download files that already exist
 
 # Examples
 tigerfetch state
