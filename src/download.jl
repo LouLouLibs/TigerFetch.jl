@@ -96,10 +96,10 @@ function download_shapefile(
     else
         @warn "No state specified - downloading all states"
         states_to_process = get_state_list()
-        
-        # There are some exceptions because not everything is available all the time!
-        (geo isa CountySubdivision) ? filter!(s -> s[2] != "74", states_to_process) : nothing
-
+        # County subdivisions are not published for the U.S. Minor Outlying Islands (FIPS 74)
+        if geo isa CountySubdivision
+            states_to_process = filter(s -> s[2] != "74", states_to_process)
+        end
     end
 
     # Use the type of geo to get tiger_name
@@ -107,6 +107,7 @@ function download_shapefile(
     base_url = "https://www2.census.gov/geo/tiger/TIGER$(geo.year)/$(tiger_name(geo_type))/"
 
     n_states = length(states_to_process)
+    mkpath(output_dir)
 
     try
         # Process each state with total interrupt by user ...
