@@ -1,8 +1,8 @@
-# Public Interface
+# Public API
 
-## `TigerFetch` Module
+`tigerdownload` is the only exported function. The command-line tool,
+`tigerfetch`, is documented in [Command line](../man/cli.md).
 
-```@autodocs
-Modules = [TigerFetch]
-Private = false
+```@docs
+tigerdownload
 ```

@@ -1,51 +1,40 @@
-#!/usr/bin/env julia
-# --------------------------------------------------------------------------------------------------
+# Build the documentation locally:
+#   julia --project=docs docs/make.jl
+# then preview it with LiveServer (installed separately):
+#   julia -e 'using LiveServer; serve(dir="docs/build/1")'
 
-
-# --------------------------------------------------------------------------------------------------
-# from within doc
-# import Pkg; Pkg.develop(path="..")
 using TigerFetch
-# --------------------------------------------------------------------------------------------------
-
-
-# --------------------------------------------------------------------------------------------------
-# Pkg.add(["Documenter", "DocumenterVitepress"])
 using Documenter
 using DocumenterVitepress
 
-# --
-makedocs(
-    # format = Documenter.HTML(),
+makedocs(;
     format = MarkdownVitepress(
-        repo = "https://github.com/louloulibs/TigerFetch.jl",
+        repo = "github.com/LouLouLibs/TigerFetch.jl",
+        devbranch = "main",
+        devurl = "dev",
     ),
-    repo = Remotes.GitHub("louloulibs", "TigerFetch.jl"),
+    repo = Remotes.GitHub("LouLouLibs", "TigerFetch.jl"),
     sitename = "TigerFetch.jl",
-    modules  = [TigerFetch],
+    modules = [TigerFetch],
     authors = "Erik Loualiche",
-    pages=[
+    pages = [
         "Home" => "index.md",
         "Manual" => [
-            "man/cli.md",
-            "man/julia.md"
+            "Julia" => "man/julia.md",
+            "Command line" => "man/cli.md",
         ],
-        "Demos" => [
-            "demo/simple_map.md",
+        "Example: a map of Minnesota" => "demo/simple_map.md",
+        "Reference" => [
+            "Public API" => "lib/public.md",
+            "Internals" => "lib/internals.md",
         ],
-        "Library" => [
-            "lib/public.md",
-            "lib/internals.md"
-        ]
-    ]
+    ],
 )
 
-# --
-deploydocs(;
-    repo = "github.com/louloulibs/TigerFetch.jl",
-    target = "build", # this is where Vitepress stores its output
-    devbranch = "main",
+DocumenterVitepress.deploydocs(;
+    repo = "github.com/LouLouLibs/TigerFetch.jl",
+    target = "build",
     branch = "gh-pages",
+    devbranch = "main",
     push_preview = true,
 )
-# --------------------------------------------------------------------------------------------------

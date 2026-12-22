@@ -1,93 +1,92 @@
-# Drawing a simple map
+# A map of Minnesota
 
+This example downloads three layers for Minnesota (counties, primary and
+secondary roads, and area hydrography) and draws them with
+[GeoMakie](https://github.com/MakieOrg/GeoMakie.jl). Besides `TigerFetch`, it
+uses CairoMakie, GeoMakie, GeometryOps, DataFrames, DataFramesMeta, Shapefile
+and ZipFile; loading ZipFile lets Shapefile read the ZIP archives directly.
 
-```@setup simplemap
-import Pkg; 
-Pkg.add(["CairoMakie", "DataFrames", "DataFramesMeta"])
-Pkg.add(["GADM", "GeoMakie", "GeometryOps", "GeoJSON", "Shapefile", "ZipFile"]);
-nothing; #hide
-```
-
-You will need a bunch of libraries to plot these; maybe setup a temporary environment, because it is not fun waiting for Makie to recompile at every startup.
-```@example simplemap
-using CairoMakie, DataFrames, DataFramesMeta
-using GADM, GeoMakie, GeometryOps, GeoJSON, Shapefile, ZipFile
+```@example map
 using TigerFetch
-tmp_dir = mktempdir(); map_dir = joinpath(tmp_dir, "map"); 
-nothing; #hide
+using CairoMakie, GeoMakie, GeometryOps
+using DataFrames, DataFramesMeta, Shapefile, ZipFile
+
+map_dir = mktempdir()
+nothing # hide
 ```
 
-## Plotting county subdivisions
+## Counties
 
-We are downloading the county shapefiles (which is a national file), subsets it to Minnesota and plot it.
-```@example simplemap;
-tigerdownload("county"; output=map_dir) ;
-isfile(joinpath(map_dir, "tl_2024_us_county.zip"))
-nothing; #hide
+The county file is national; keep the counties of Minnesota (state FIPS code
+27).
+
+```@example map
+county_file = tigerdownload("county"; output = map_dir)
+counties = DataFrame(Shapefile.Table(county_file))
+@rsubset!(counties, :STATEFP == "27")
+sort!(counties, :GEOID)
+first(counties[:, [:GEOID, :NAME, :ALAND, :AWATER]], 5)
 ```
 
-First, we process the file which is national to only keep counties in the state
-```@example simplemap;
-df_shp_cty = Shapefile.Table(joinpath(map_dir, "tl_2024_us_county.zip")) |> DataFrame;
-@rsubset!(df_shp_cty, :STATEFP=="27");
-nothing; #hide
+Draw them in an orthographic projection centred on the state.
+
+```@example map
+center = GeometryOps.centroid(counties.geometry)
+projection = "+proj=ortho +lon_0=$(center[1]) +lat_0=$(center[2])"
+
+fig = Figure(size = (750, 900))
+ga = GeoAxis(fig[1, 1]; dest = projection,
+    xticksvisible = false, xgridvisible = false, xticks = [0],
+    yticksvisible = false, ygridvisible = false, yticks = [0])
+poly!(ga, counties.geometry; color = :white, alpha = 0.5,
+    strokecolor = :black, strokewidth = 0.5, shading = NoShading)
+save("p1.png", fig; px_per_unit = 2); nothing # hide
 ```
 
-```@example simplemap;
-fig = Figure(size=(750,900));
-homerule_centroid = GeometryOps.centroid(df_shp_cty.geometry);
-ga = GeoAxis(fig[1, 1]; 
-    dest = "+proj=ortho +lon_0=$(homerule_centroid[1]) +lat_0=$(homerule_centroid[2])",
-    xticksvisible = false, xgridvisible = false, xticks=[0],
-   yticksvisible = false, ygridvisible = false, yticks=[0]);
-poly!(ga, df_shp_cty.geometry;
-      color=:white,
-      strokecolor = :black, strokewidth = 0.5, shading = NoShading, 
-      colormap = :dense, alpha = 0.5);
-save("p1.svg", fig); nothing # hide
-```
-![](p1.svg)
+![Minnesota counties](p1.png)
 
+## Roads
 
-## Addings water areas and roads
+Primary and secondary roads come in one file per state.
 
-### Roads
-Roads are at the state level and water areas at the county level, so this will complete the example.
-
-From simple to more complicated we start with primary and secondary roads
-```@example simplemap;
-tigerdownload("primarysecondaryroads"; state="MN", output=map_dir);
-df_shp_roads = Shapefile.Table(joinpath(map_dir, "tl_2024_27_prisecroads.zip")) |> DataFrame;
-lines!(ga, df_shp_roads.geometry; color=RGBf(255/255, 203/255, 71/255), alpha=0.75, linewidth=0.2);
-save("p2.svg", fig); nothing # hide
-```
-![](p2.svg)
-
-
-### Water
-And the water areas; we download them in a separate directory because there is one file per county:
-```@example simplemap;
-mkpath(joinpath(map_dir, "MN"));
-tigerdownload("areawater"; state="MN", output=joinpath(map_dir, "MN"));
-nothing; #hide
+```@example map
+tigerdownload("primarysecondaryroads"; state = "MN", output = map_dir)
+roads_file = joinpath(map_dir, "tl_2024_27_prisecroads.zip")
+roads = DataFrame(Shapefile.Table(roads_file))
+lines!(ga, roads.geometry; color = "#ffcb47", alpha = 0.75, linewidth = 0.2)
+save("p2.png", fig; px_per_unit = 2); nothing # hide
 ```
 
-Then we read all of the downloaded shapefiles in the dictionary and keep only the subset of the largest lakes or rivers:
-```@example simplemap
-df_shp_water = [ DataFrame(Shapefile.Table(joinpath(map_dir, "MN", f))) 
-                 for f in readdir(joinpath(map_dir, "MN")) ];
-df_shp_water = reduce(vcat, df_shp_water, cols=:union);       
-@rsubset!(df_shp_water, :AWATER > 1_000_000); # only keep larger water 
-nothing; #hide
+![Minnesota counties and roads](p2.png)
+
+## Water
+
+Area hydrography comes in one file per county, 87 for Minnesota; save them in
+a directory of their own.
+
+```@example map
+water_dir = joinpath(map_dir, "water")
+using Logging # hide
+with_logger(NullLogger()) do # hide
+tigerdownload("areawater"; state = "MN", output = water_dir)
+end # hide
+water_files = readdir(water_dir; join = true)
+basename.(water_files[1:3])
 ```
 
-And now the plot:
-```@example simplemap
-poly!(ga, df_shp_water.geometry;
-      color=RGBf(170/255, 218/255, 255/255),
-      strokewidth=0.25, strokecolor=RGBf(144/255, 202/255, 249/255));
-save("p3.svg", fig); nothing # hide
+The function logs each county as it goes (`Minnesota: [1/87] Aitkin County`),
+which is left out here.
+
+Stack the files and keep water areas larger than one square kilometre
+(`AWATER` is in square metres).
+
+```@example map
+water = reduce(vcat, [DataFrame(Shapefile.Table(f)) for f in water_files];
+    cols = :union)
+@rsubset!(water, :AWATER > 1_000_000)
+poly!(ga, water.geometry; color = "#aadaff",
+    strokewidth = 0.25, strokecolor = "#90caf9")
+save("p3.png", fig; px_per_unit = 2); nothing # hide
 ```
-![](p3.svg)
 
-
+![Minnesota counties, roads and water areas](p3.png)
