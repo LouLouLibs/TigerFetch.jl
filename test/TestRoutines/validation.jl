@@ -215,7 +215,7 @@ const TOLERANCE_PARAMS = Dict(
     "primaryroads" => ToleranceParams(25.0, 150.0, nothing, nothing, nothing),  # Primary roads was ~43MB
     
     # State geographies (examples for typical states)
-    "cousub" => ToleranceParams(5.0, 50.0, 50, 2000, nothing),  # Varies widely by state
+    "cousub" => ToleranceParams(5.0, 50.0, 50, 3500, nothing),  # varies widely by state; MN (the test state) has about 2,700
     "tract" => ToleranceParams(5.0, 100.0, 200, 5000, nothing),  # MN tract was ~7.15MB
     "place" => ToleranceParams(2.0, 50.0, 100, 3000, nothing),  # MN place was ~3.96MB
     "consolidatedcity" => ToleranceParams(0.01, 10.0, 0, 50, nothing),  # KS was ~0.02MB

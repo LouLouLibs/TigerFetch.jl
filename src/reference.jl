@@ -31,7 +31,7 @@ end
 
 function get_state_list()::Vector{Vector{String}}
     _ensure_cache()
-    return _STATE_LIST_CACHE[]
+    return copy(_STATE_LIST_CACHE[])  # a copy: callers may filter! it without changing the cache
 end
 
 # Takes a string input (handles names and abbreviations)
@@ -63,7 +63,7 @@ function get_county_list(state=nothing)::Vector{Vector{AbstractString}}
     county_list = _COUNTY_LIST_CACHE[]
 
     if isnothing(state)
-        return county_list
+        return copy(county_list)
     elseif !isnothing(tryparse(Int, state))  # then its the fips
         return unique(filter(l -> l[2] == state, county_list))
     else   # then its the abbreviation state name
